@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { LayoutDashboard, MessageSquare, Menu, X, Sparkles, LogOut, User } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, Menu, X, Sparkles, LogOut, User, ChevronRight } from 'lucide-react';
 
 interface Props {
   currentPage: 'dashboard' | 'chat';
@@ -10,19 +10,19 @@ interface Props {
   onSignOut: () => void;
 }
 
-interface AuroraParticle {
+interface Particle {
   id: number;
   x: number;
   size: number;
   duration: number;
   delay: number;
-  hue: number;
 }
 
 export default function Layout({ currentPage, onNavigate, children, profileName, avatarColor, onSignOut }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [time, setTime] = useState(new Date());
-  const [particles, setParticles] = useState<AuroraParticle[]>([]);
+  const [particles, setParticles] = useState<Particle[]>([]);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const t = setInterval(() => setTime(new Date()), 1000);
@@ -30,22 +30,29 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   }, []);
 
   useEffect(() => {
-    const newParticles: AuroraParticle[] = Array.from({ length: 30 }, (_, i) => ({
+    const newParticles: Particle[] = Array.from({ length: 20 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
-      size: 3 + Math.random() * 6,
-      duration: 15 + Math.random() * 25,
+      size: 2 + Math.random() * 4,
+      duration: 20 + Math.random() * 30,
       delay: Math.random() * 20,
-      hue: 260 + Math.random() * 50,
     }));
     setParticles(newParticles);
+  }, []);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({ x: e.clientX, y: e.clientY });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
   const initials = profileName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
   const navItems = [
-    { id: 'dashboard' as const, label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
-    { id: 'chat' as const, label: 'AI Assistant', icon: <MessageSquare size={20} /> },
+    { id: 'dashboard' as const, label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+    { id: 'chat' as const, label: 'Assistant', icon: <MessageSquare size={18} /> },
   ];
 
   const nav = (page: 'dashboard' | 'chat') => {
@@ -54,71 +61,76 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   };
 
   const Sidebar = () => (
-    <div className="flex flex-col h-full p-4 gap-3">
+    <div className="flex flex-col h-full p-3 gap-2">
       {/* Logo */}
-      <div className="flex items-center gap-3 px-2 py-4 mb-2">
+      <div className="flex items-center gap-3 px-2 py-5 mb-4">
         <div className="relative">
-          <div className="w-11 h-11 rounded-full border-2 border-purple-400 flex items-center justify-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/40 to-indigo-600/40" />
-            <Sparkles size={20} className="relative text-purple-300" />
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600/30 to-indigo-600/30 border border-purple-500/20 flex items-center justify-center relative overflow-hidden backdrop-blur-sm">
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent" />
+            <Sparkles size={18} className="relative text-purple-400" />
           </div>
-          <div className="absolute inset-0 rounded-full border border-purple-400/20 scale-125 animate-pulse" />
+          <div className="absolute -inset-1 rounded-2xl bg-purple-500/10 blur-sm" />
         </div>
         <div>
-          <div className="font-bold text-lg text-purple-300 tracking-[0.15em] uppercase" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
+          <div className="font-semibold text-base text-purple-200 tracking-wide" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
             JARVIS
           </div>
-          <div className="text-[10px] tracking-[0.2em] text-purple-500/70 uppercase" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
+          <div className="text-[10px] tracking-[0.2em] text-purple-500/60 uppercase" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
             Student OS
           </div>
         </div>
       </div>
 
       {/* Clock */}
-      <div className="glass-dark px-3 py-3 text-center relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/5 to-transparent animate-shimmer" />
-        <div className="text-purple-300 text-xl tracking-wider" style={{ fontFamily: 'JetBrains Mono, monospace' }}>
-          {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-        </div>
-        <div className="text-[10px] text-purple-500/70 tracking-widest uppercase mt-0.5" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
-          {time.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}
+      <div className="glass p-4 text-center relative overflow-hidden mb-4">
+        <div className="relative z-10">
+          <div className="text-purple-200 text-xl font-medium tracking-widest" style={{ fontFamily: 'JetBrains Mono, monospace' }}>
+            {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          </div>
+          <div className="text-[10px] text-purple-400/60 tracking-[0.15em] uppercase mt-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+            {time.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}
+          </div>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex flex-col gap-2 flex-1 mt-4">
-        {navItems.map(item => (
+      <nav className="flex flex-col gap-1.5 flex-1 mt-2">
+        {navItems.map((item, index) => (
           <button
             key={item.id}
             onClick={() => nav(item.id)}
-            className={`nav-item w-full text-left ${currentPage === item.id ? 'active' : ''}`}
+            className={`nav-item w-full text-left stagger-item ${currentPage === item.id ? 'active' : ''}`}
+            style={{ animationDelay: `${index * 0.08}s` }}
           >
-            <span className={currentPage === item.id ? 'text-purple-300' : 'text-purple-500/70'}>{item.icon}</span>
+            <span className={`nav-icon transition-all duration-300 ${currentPage === item.id ? 'text-purple-300' : 'text-purple-500/60'}`}>
+              {item.icon}
+            </span>
             {item.label}
+            {currentPage === item.id && <ChevronRight size={14} className="ml-auto text-purple-400/60" />}
           </button>
         ))}
       </nav>
 
-      {/* Profile & Sign Out */}
-      <div className="flex flex-col gap-2 pt-4 border-t border-purple-500/10">
-        <div className="flex items-center gap-3 px-2 py-2">
+      {/* Profile */}
+      <div className="mt-auto pt-4 border-t border-purple-500/10">
+        <div className="flex items-center gap-3 px-2 py-3 mb-2 rounded-xl hover:bg-purple-500/5 transition-all cursor-pointer" onClick={() => nav('dashboard')}>
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white relative overflow-hidden"
-            style={{ background: avatarColor, fontFamily: 'Rajdhani, sans-serif' }}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-semibold text-white relative overflow-hidden shadow-lg"
+            style={{ background: `linear-gradient(135deg, ${avatarColor}, ${avatarColor}dd)`, fontFamily: 'Space Grotesk, sans-serif' }}
           >
             {initials}
-            <div className="absolute inset-0 bg-gradient-to-t from-white/10 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold text-purple-200 truncate" style={{ fontFamily: 'Rajdhani, sans-serif' }}>{profileName}</div>
-            <div className="text-[10px] text-purple-500/60 uppercase tracking-wider" style={{ fontFamily: 'Rajdhani, sans-serif' }}>Student</div>
+            <div className="text-sm font-medium text-purple-200 truncate" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{profileName}</div>
+            <div className="text-[10px] text-purple-500/50 uppercase tracking-wider">Student</div>
           </div>
         </div>
         <button
           onClick={onSignOut}
-          className="nav-item w-full text-pink-400/70 hover:text-pink-300 hover:bg-pink-500/10 justify-center gap-2 text-sm"
+          className="nav-item w-full text-purple-500/60 hover:text-pink-400/80 hover:bg-pink-500/5 justify-center gap-2 text-xs"
         >
-          <LogOut size={16} />
+          <LogOut size={14} />
           Sign Out
         </button>
       </div>
@@ -126,113 +138,114 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   );
 
   return (
-    <div className="min-h-screen bg-grid flex relative overflow-hidden">
-      {/* Aurora background */}
-      <div className="aurora-bg" />
+    <div className="min-h-screen flex relative overflow-hidden">
+      {/* Ambient Background */}
+      <div className="ambient-bg" />
+      <div className="hud-grid" />
 
-      {/* Gradient mesh */}
-      <div className="gradient-mesh" />
+      {/* Particle Field */}
+      <div className="particle-field">
+        {particles.map(p => (
+          <div
+            key={p.id}
+            className="particle"
+            style={{
+              left: `${p.x}%`,
+              width: p.size,
+              height: p.size,
+              animationDuration: `${p.duration}s`,
+              animationDelay: `${p.delay}s`,
+            }}
+          />
+        ))}
+      </div>
 
-      {/* Aurora particles */}
-      {particles.map(p => (
-        <div
-          key={p.id}
-          className="aurora-particle"
-          style={{
-            left: `${p.x}%`,
-            width: p.size,
-            height: p.size,
-            background: `radial-gradient(circle, hsla(${p.hue}, 100%, 70%, 0.5), transparent)`,
-            boxShadow: `0 0 ${p.size * 2}px hsla(${p.hue}, 100%, 60%, 0.3)`,
-            animationDuration: `${p.duration}s`,
-            animationDelay: `${p.delay}s`,
-          }}
-        />
-      ))}
-
-      {/* Large floating orbs */}
+      {/* Dynamic light following mouse */}
       <div
-        className="fixed w-[600px] h-[600px] rounded-full pointer-events-none z-0"
+        className="fixed w-[600px] h-[600px] pointer-events-none z-0 opacity-30"
         style={{
-          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, transparent 60%)',
-          top: '-150px',
-          right: '-150px',
-          animation: 'auroraFloat1 30s ease-in-out infinite',
+          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.08), transparent 50%)',
+          left: mousePosition.x - 300,
+          top: mousePosition.y - 300,
+          transition: 'left 0.5s ease-out, top 0.5s ease-out',
         }}
       />
+
+      {/* Floating ambient orbs */}
       <div
         className="fixed w-[500px] h-[500px] rounded-full pointer-events-none z-0"
         style={{
-          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.06) 0%, transparent 60%)',
-          bottom: '-100px',
-          left: '10%',
-          animation: 'auroraFloat2 25s ease-in-out infinite reverse',
+          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.06), transparent 60%)',
+          top: '10%',
+          right: '-100px',
+          animation: 'orbFloat1 25s ease-in-out infinite',
         }}
       />
       <div
         className="fixed w-[400px] h-[400px] rounded-full pointer-events-none z-0"
         style={{
-          background: 'radial-gradient(circle, rgba(124, 58, 237, 0.05) 0%, transparent 60%)',
-          top: '30%',
-          left: '-100px',
-          animation: 'auroraFloat3 35s ease-in-out infinite',
+          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.05), transparent 60%)',
+          bottom: '-50px',
+          left: '20%',
+          animation: 'orbFloat2 30s ease-in-out infinite reverse',
         }}
       />
 
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 min-h-screen glass-dark border-r border-purple-500/10 flex-shrink-0 fixed top-0 left-0 h-full z-30">
-        <Sidebar />
+      {/* Desktop Sidebar - Floating Dock */}
+      <aside className="hidden md:flex flex-col w-64 min-h-screen relative z-30 mx-4 my-6">
+        <div className="glass-card h-full rounded-3xl">
+          <Sidebar />
+        </div>
       </aside>
 
       {/* Mobile Sidebar */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-          <aside className="relative z-10 w-72 glass-dark border-r border-purple-500/10 h-full">
-            <Sidebar />
-            <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 text-purple-500/70 hover:text-purple-300">
-              <X size={20} />
-            </button>
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setSidebarOpen(false)} />
+          <aside className="relative z-10 w-72 m-4">
+            <div className="glass-card h-full rounded-3xl">
+              <Sidebar />
+              <button onClick={() => setSidebarOpen(false)} className="absolute top-6 right-6 text-purple-400/60 hover:text-purple-300 transition-colors">
+                <X size={20} />
+              </button>
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main Content */}
-      <main className="flex-1 md:ml-64 min-h-screen flex flex-col relative z-10">
+      <main className="flex-1 min-h-screen flex flex-col relative z-10">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between px-4 py-3 glass-dark border-b border-purple-500/10 sticky top-0 z-20">
-          <button onClick={() => setSidebarOpen(true)} className="text-purple-500/70 hover:text-purple-300">
-            <Menu size={22} />
-          </button>
-          <div className="flex items-center gap-2">
-            <Sparkles size={18} className="text-purple-400" />
-            <span className="font-bold tracking-[0.1em] text-purple-300 uppercase" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
-              JARVIS
-            </span>
+        <header className="md:hidden sticky top-0 z-40 px-4 py-3">
+          <div className="glass rounded-2xl flex items-center justify-between px-4 py-2">
+            <button onClick={() => setSidebarOpen(true)} className="text-purple-400/70 hover:text-purple-300 transition-colors p-2">
+              <Menu size={20} />
+            </button>
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-purple-400" />
+              <span className="font-semibold tracking-wide text-purple-200" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                JARVIS
+              </span>
+            </div>
+            <button onClick={onSignOut} className="text-purple-400/70 hover:text-purple-300 transition-colors p-2">
+              <User size={18} />
+            </button>
           </div>
-          <button onClick={onSignOut} className="text-purple-500/70 hover:text-pink-400">
-            <User size={20} />
-          </button>
         </header>
 
-        <div className="flex-1 p-4 md:p-6">{children}</div>
+        <div className="flex-1 p-4 md:p-6 md:pr-8">{children}</div>
       </main>
 
       {/* Orb animations */}
       <style>{`
-        @keyframes auroraFloat1 {
+        @keyframes orbFloat1 {
           0%, 100% { transform: translate(0, 0) scale(1); }
-          33% { transform: translate(-40px, 50px) scale(1.08); }
-          66% { transform: translate(30px, -30px) scale(0.95); }
+          33% { transform: translate(-30px, 40px) scale(1.05); }
+          66% { transform: translate(40px, -20px) scale(0.95); }
         }
-        @keyframes auroraFloat2 {
+        @keyframes orbFloat2 {
           0%, 100% { transform: translate(0, 0) scale(1); }
-          50% { transform: translate(50px, -40px) scale(1.12); }
-        }
-        @keyframes auroraFloat3 {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          25% { transform: translate(30px, 40px) scale(1.05); }
-          75% { transform: translate(-30px, -30px) scale(0.92); }
+          50% { transform: translate(50px, -40px) scale(1.1); }
         }
       `}</style>
     </div>

@@ -6,13 +6,12 @@ interface Props {
   onAuth: () => void;
 }
 
-interface AuroraParticle {
+interface Particle {
   id: number;
   x: number;
   size: number;
   duration: number;
   delay: number;
-  hue: number;
 }
 
 export default function Auth({ onAuth }: Props) {
@@ -23,17 +22,15 @@ export default function Auth({ onAuth }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [particles, setParticles] = useState<AuroraParticle[]>([]);
+  const [particles, setParticles] = useState<Particle[]>([]);
 
-  // Generate aurora particles
   useEffect(() => {
-    const newParticles: AuroraParticle[] = Array.from({ length: 30 }, (_, i) => ({
+    const newParticles: Particle[] = Array.from({ length: 25 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
-      size: 2 + Math.random() * 5,
-      duration: 12 + Math.random() * 20,
-      delay: Math.random() * 15,
-      hue: 260 + Math.random() * 50,
+      size: 2 + Math.random() * 4,
+      duration: 20 + Math.random() * 30,
+      delay: Math.random() * 20,
     }));
     setParticles(newParticles);
   }, []);
@@ -43,22 +40,10 @@ export default function Auth({ onAuth }: Props) {
     setError('');
 
     const emailTrimmed = email.trim().toLowerCase();
-    if (!emailTrimmed) {
-      setError('Email is required');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
-      setError('Invalid email address');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
-    if (!isLogin && password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
+    if (!emailTrimmed) { setError('Email is required'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) { setError('Invalid email address'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters'); return; }
+    if (!isLogin && password !== confirmPassword) { setError('Passwords do not match'); return; }
 
     setLoading(true);
     try {
@@ -68,7 +53,7 @@ export default function Auth({ onAuth }: Props) {
       } else {
         const { user } = await signUp(emailTrimmed, password);
         if (user && !user.identities?.length) {
-          setError('An account with this email already exists. Please log in instead.');
+          setError('An account with this email already exists. Please log in.');
           setIsLogin(true);
         } else if (user) {
           onAuth();
@@ -76,114 +61,100 @@ export default function Auth({ onAuth }: Props) {
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Authentication failed';
-      if (message.includes('Invalid login credentials')) {
-        setError('Invalid email or password');
-      } else if (message.includes('Email not confirmed')) {
-        setError('Please check your email to confirm your account');
-      } else if (message.includes('already registered')) {
-        setError('An account with this email already exists');
-        setIsLogin(true);
-      } else {
-        setError(message);
-      }
+      if (message.includes('Invalid login credentials')) setError('Invalid email or password');
+      else if (message.includes('Email not confirmed')) setError('Please check your email to confirm your account');
+      else if (message.includes('already registered')) setError('An account with this email already exists');
+      else setError(message);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-grid flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Aurora background */}
-      <div className="aurora-bg" />
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Ambient Background */}
+      <div className="ambient-bg" />
+      <div className="hud-grid" />
 
-      {/* Gradient mesh */}
-      <div className="gradient-mesh" />
+      {/* Particles */}
+      <div className="particle-field">
+        {particles.map(p => (
+          <div
+            key={p.id}
+            className="particle"
+            style={{
+              left: `${p.x}%`,
+              width: p.size,
+              height: p.size,
+              animationDuration: `${p.duration}s`,
+              animationDelay: `${p.delay}s`,
+            }}
+          />
+        ))}
+      </div>
 
-      {/* Aurora particles */}
-      {particles.map(p => (
-        <div
-          key={p.id}
-          className="aurora-particle"
-          style={{
-            left: `${p.x}%`,
-            width: p.size,
-            height: p.size,
-            background: `radial-gradient(circle, hsla(${p.hue}, 100%, 70%, 0.5), transparent)`,
-            boxShadow: `0 0 ${p.size * 2}px hsla(${p.hue}, 100%, 60%, 0.3)`,
-            animationDuration: `${p.duration}s`,
-            animationDelay: `${p.delay}s`,
-          }}
-        />
-      ))}
-
-      {/* Large floating orbs */}
-      <div
-        className="fixed w-[600px] h-[600px] rounded-full pointer-events-none z-0"
-        style={{
-          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, transparent 60%)',
-          top: '-200px',
-          right: '-150px',
-          animation: 'auroraOrb1 25s ease-in-out infinite',
-        }}
-      />
-      <div
-        className="fixed w-[500px] h-[500px] rounded-full pointer-events-none z-0"
-        style={{
-          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, transparent 60%)',
-          bottom: '-100px',
-          left: '-100px',
-          animation: 'auroraOrb2 30s ease-in-out infinite reverse',
-        }}
-      />
+      {/* Floating Orbs */}
+      <div className="fixed w-[600px] h-[600px] rounded-full pointer-events-none z-0" style={{ background: 'radial-gradient(circle, rgba(139, 92, 246, 0.06), transparent 60%)', top: '-200px', right: '-150px', animation: 'authFloat1 30s ease-in-out infinite' }} />
+      <div className="fixed w-[500px] h-[500px] rounded-full pointer-events-none z-0" style={{ background: 'radial-gradient(circle, rgba(168, 85, 247, 0.05), transparent 60%)', bottom: '-100px', left: '-100px', animation: 'authFloat2 25s ease-in-out infinite reverse' }} />
 
       {/* Content */}
       <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-18 h-18 rounded-full border-2 border-purple-400 mb-4 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/40 to-indigo-600/40 animate-pulse" />
-            <Sparkles size={30} className="relative text-purple-300" />
-            <div className="absolute inset-0 rounded-full border border-purple-400/20 scale-125 animate-pulse" style={{ animationDuration: '2s' }} />
-            <div className="absolute inset-[-6px] rounded-full border border-purple-500/10 scale-150" />
+        {/* Logo */}
+        <div className="text-center mb-8 animate-fade-up">
+          <div className="relative inline-block mb-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600/30 to-indigo-600/30 border border-purple-500/20 flex items-center justify-center relative overflow-hidden">
+              <Sparkles size={28} className="text-purple-300 relative z-10" />
+              <div className="absolute inset-0 animate-shimmer" />
+            </div>
+            <div className="absolute -inset-2 rounded-2xl bg-purple-500/10 blur-md animate-pulse" />
           </div>
-          <h1 className="text-3xl font-bold text-purple-300 tracking-[0.2em] uppercase" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
+          <h1 className="text-2xl font-semibold text-purple-100 tracking-wide" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
             JARVIS
           </h1>
-          <p className="text-sm text-purple-500/70 mt-2 tracking-wider uppercase" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
+          <p className="text-xs text-purple-400/60 uppercase tracking-[0.2em] mt-2" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
             Student OS
           </p>
         </div>
 
-        <div className="glass p-8 relative overflow-hidden">
-          {/* Shimmer effect */}
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/5 to-transparent animate-shimmer pointer-events-none" />
-
-          <div className="flex mb-6 relative">
+        {/* Auth Card */}
+        <div className="glass-card p-8 animate-fade-up" style={{ animationDelay: '0.1s' }}>
+          {/* Tabs */}
+          <div className="flex mb-8 gap-2">
             <button
               onClick={() => { setIsLogin(true); setError(''); }}
-              className={`flex-1 py-2.5 text-sm font-bold uppercase tracking-wider border-b-2 transition-all ${isLogin ? 'text-purple-300 border-purple-400' : 'text-purple-500/70 border-transparent hover:text-purple-300'}`}
-              style={{ fontFamily: 'Rajdhani, sans-serif' }}
+              className={`flex-1 py-2.5 text-xs font-semibold uppercase tracking-wider rounded-xl transition-all ${
+                isLogin
+                  ? 'bg-purple-500/15 text-purple-200 border border-purple-500/20'
+                  : 'text-purple-400/60 hover:text-purple-300 hover:bg-purple-500/5'
+              }`}
+              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
             >
-              <LogIn size={14} className="inline mr-2" />
+              <LogIn size={12} className="inline mr-2" />
               Sign In
             </button>
             <button
               onClick={() => { setIsLogin(false); setError(''); }}
-              className={`flex-1 py-2.5 text-sm font-bold uppercase tracking-wider border-b-2 transition-all ${!isLogin ? 'text-purple-300 border-purple-400' : 'text-purple-500/70 border-transparent hover:text-purple-300'}`}
-              style={{ fontFamily: 'Rajdhani, sans-serif' }}
+              className={`flex-1 py-2.5 text-xs font-semibold uppercase tracking-wider rounded-xl transition-all ${
+                !isLogin
+                  ? 'bg-purple-500/15 text-purple-200 border border-purple-500/20'
+                  : 'text-purple-400/60 hover:text-purple-300 hover:bg-purple-500/5'
+              }`}
+              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
             >
-              <UserPlus size={14} className="inline mr-2" />
+              <UserPlus size={12} className="inline mr-2" />
               Sign Up
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 relative">
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="label block mb-2">Email</label>
               <div className="relative">
-                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-purple-500/70" />
+                <Mail size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-purple-400/50" />
                 <input
                   type="email"
-                  className="input-jarvis pl-10"
+                  className="input-jarvis pl-11"
                   placeholder="your@email.com"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -196,11 +167,11 @@ export default function Auth({ onAuth }: Props) {
             <div>
               <label className="label block mb-2">Password</label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-purple-500/70" />
+                <Lock size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-purple-400/50" />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className="input-jarvis pl-10 pr-10"
-                  placeholder={isLogin ? 'Enter your password' : 'Create a password (min 6 chars)'}
+                  className="input-jarvis pl-11 pr-11"
+                  placeholder={isLogin ? 'Enter password' : 'Create password (min 6 chars)'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
@@ -208,10 +179,10 @@ export default function Auth({ onAuth }: Props) {
                 <button
                   type="button"
                   onClick={() => setShowPassword(s => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-500/70 hover:text-purple-300"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-purple-400/50 hover:text-purple-300 transition-colors"
                   tabIndex={-1}
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
             </div>
@@ -220,11 +191,11 @@ export default function Auth({ onAuth }: Props) {
               <div>
                 <label className="label block mb-2">Confirm Password</label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-purple-500/70" />
+                  <Lock size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-purple-400/50" />
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    className="input-jarvis pl-10"
-                    placeholder="Confirm your password"
+                    className="input-jarvis pl-11"
+                    placeholder="Confirm password"
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
@@ -234,41 +205,39 @@ export default function Auth({ onAuth }: Props) {
             )}
 
             {error && (
-              <div className="text-pink-400 text-sm bg-pink-400/10 border border-pink-400/20 rounded-lg p-3">
+              <div className="text-pink-400 text-xs bg-pink-500/10 border border-pink-500/20 rounded-xl p-3">
                 {error}
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full flex items-center justify-center gap-2"
-            >
+            <button type="submit" disabled={loading} className="btn-primary w-full py-3 flex items-center justify-center gap-2">
               {loading ? (
-                <span className="flex items-center gap-2">
+                <>
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   {isLogin ? 'Signing in...' : 'Creating account...'}
-                </span>
+                </>
               ) : (
                 <>
-                  {isLogin ? <LogIn size={16} /> : <UserPlus size={16} />}
+                  {isLogin ? <LogIn size={14} /> : <UserPlus size={14} />}
                   {isLogin ? 'Sign In' : 'Create Account'}
                 </>
               )}
             </button>
           </form>
 
+          {/* Divider */}
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-purple-500/20" />
+              <div className="w-full border-t border-purple-500/10" />
             </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-[rgba(88,28,135,0.3)] px-4 text-purple-500/80 uppercase tracking-wider" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
+            <div className="relative flex justify-center">
+              <span className="px-4 text-[10px] text-purple-400/40 uppercase tracking-wider bg-[rgba(22,17,38,0.8)]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
                 or continue with
               </span>
             </div>
           </div>
 
+          {/* Google Button */}
           <button
             type="button"
             onClick={async () => {
@@ -282,10 +251,10 @@ export default function Auth({ onAuth }: Props) {
               }
             }}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl bg-white text-gray-800 font-semibold hover:bg-gray-100 hover:shadow-[0_0_30px_rgba(139,92,246,0.3)] transition-all disabled:opacity-50"
-            style={{ fontFamily: 'Rajdhani, sans-serif' }}
+            className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-purple-100 font-medium hover:bg-white/[0.05] hover:border-purple-500/20 transition-all disabled:opacity-50"
+            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.27H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.73l2.85-2.22.81-.62z" />
@@ -294,31 +263,28 @@ export default function Auth({ onAuth }: Props) {
             Continue with Google
           </button>
 
-          <p className="text-xs text-purple-500/70 text-center mt-6">
+          {/* Toggle link */}
+          <p className="text-xs text-purple-400/50 text-center mt-6">
             {isLogin ? "Don't have an account? " : 'Already have an account? '}
-            <button
-              onClick={() => { setIsLogin(!isLogin); setError(''); }}
-              className="text-purple-300 hover:underline"
-            >
+            <button onClick={() => { setIsLogin(!isLogin); setError(''); }} className="text-purple-300 hover:underline">
               {isLogin ? 'Sign up' : 'Sign in'}
             </button>
           </p>
         </div>
 
-        <p className="text-xs text-purple-500/50 text-center mt-6">
-          Your data is securely stored and encrypted. Only you can access your notes and schedule.
+        <p className="text-[10px] text-purple-400/30 text-center mt-6 uppercase tracking-wider">
+          Your data is encrypted and secure
         </p>
       </div>
 
-      {/* Orb animations */}
       <style>{`
-        @keyframes auroraOrb1 {
-          0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.8; }
-          50% { transform: translate(-40px, 50px) scale(1.1); opacity: 1; }
+        @keyframes authFloat1 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(-40px, 50px) scale(1.05); }
         }
-        @keyframes auroraOrb2 {
-          0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.7; }
-          50% { transform: translate(50px, -30px) scale(1.15); opacity: 0.9; }
+        @keyframes authFloat2 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(50px, -40px) scale(1.1); }
         }
       `}</style>
     </div>
