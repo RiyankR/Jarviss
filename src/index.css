@@ -627,3 +627,25 @@ body {
   border-color: rgba(139, 92, 246, 0.3);
   transform: translateY(-2px);
 }
+
+/* Focus Mode */
+.focus-mode-active > *:not(.focus-mode-overlay) {
+  filter: blur(10px) saturate(0.5);
+  opacity: 0.2;
+  pointer-events: none;
+  transition: all 0.5s ease;
+}
+
+/* Ambient time-based gradients */
+.ambient-morning {
+  --ambient-color: rgba(251, 191, 36, 0.08);
+}
+.ambient-afternoon {
+  --ambient-color: rgba(139, 92, 246, 0.08);
+}
+.ambient-evening {
+  --ambient-color: rgba(236, 72, 153, 0.06);
+}
+.ambient-night {
+  --ambient-color: rgba(99, 102, 241, 0.08);
+}
