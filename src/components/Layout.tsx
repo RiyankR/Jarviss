@@ -1,21 +1,28 @@
 import { memo, useEffect, useState } from 'react';
 import {
   Bell,
+  Calendar,
+  CheckSquare,
   ChevronRight,
-  Command,
+  HeartPulse,
   LayoutDashboard,
   LogOut,
-  Menu,
   MessageSquare,
+  Menu,
+  NotebookPen,
   Search,
   Sparkles,
+  Target,
+  Timer,
+  Users,
   User,
   X,
 } from 'lucide-react';
+import type { Page } from '../types';
 
 interface Props {
-  currentPage: 'dashboard' | 'chat';
-  onNavigate: (page: 'dashboard' | 'chat') => void;
+  currentPage: Page;
+  onNavigate: (page: Page) => void;
   children: React.ReactNode;
   profileName: string;
   avatarColor: string;
@@ -31,23 +38,56 @@ interface Particle {
 }
 
 interface SidebarProps {
-  currentPage: 'dashboard' | 'chat';
-  onNavigate: (page: 'dashboard' | 'chat') => void;
+  currentPage: Page;
+  onNavigate: (page: Page) => void;
   profileName: string;
   avatarColor: string;
   onSignOut: () => void;
   time: Date;
 }
 
-const navSections = [
+const navSections: { label: string; items: { id: Page; label: string; icon: React.ReactNode }[] }[] = [
   {
     label: 'Workspace',
     items: [
-      { id: 'dashboard' as const, label: 'Dashboard', icon: <LayoutDashboard size={17} /> },
-      { id: 'chat' as const, label: 'AI Assistant', icon: <MessageSquare size={17} /> },
+      { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={17} /> },
+      { id: 'tasks', label: 'Tasks', icon: <CheckSquare size={17} /> },
+      { id: 'timetable', label: 'Timetable', icon: <Calendar size={17} /> },
+      { id: 'exams', label: 'Exams', icon: <Target size={17} /> },
+      { id: 'notes', label: 'Notes', icon: <NotebookPen size={17} /> },
+    ],
+  },
+  {
+    label: 'Wellness',
+    items: [
+      { id: 'health', label: 'Health', icon: <HeartPulse size={17} /> },
+      { id: 'calendar', label: 'Calendar', icon: <Calendar size={17} /> },
+    ],
+  },
+  {
+    label: 'Tools',
+    items: [
+      { id: 'timer', label: 'Study Timer', icon: <Timer size={17} /> },
+      { id: 'chat', label: 'AI Assistant', icon: <MessageSquare size={17} /> },
+      { id: 'family', label: 'Family Portal', icon: <Users size={17} /> },
+      { id: 'profile', label: 'Profile', icon: <User size={17} /> },
     ],
   },
 ];
+
+const pageTitles: Record<Page, string> = {
+  dashboard: 'Dashboard',
+  tasks: 'Tasks',
+  timetable: 'Timetable',
+  exams: 'Exams',
+  notes: 'Notes',
+  health: 'Health',
+  calendar: 'Calendar',
+  timer: 'Study Timer',
+  chat: 'AI Assistant',
+  family: 'Family Portal',
+  profile: 'Profile',
+};
 
 const Sidebar = memo(function Sidebar({ currentPage, onNavigate, profileName, avatarColor, onSignOut, time }: SidebarProps) {
   const initials = profileName.split(' ').map(word => word[0]).join('').toUpperCase().slice(0, 2);
@@ -74,11 +114,11 @@ const Sidebar = memo(function Sidebar({ currentPage, onNavigate, profileName, av
         </div>
       </div>
 
-      <div className="mt-8 flex-1 space-y-7">
+      <div className="mt-6 flex-1 space-y-6 overflow-y-auto scrollbar-hide">
         {navSections.map(section => (
           <div key={section.label}>
             <div className="px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/30">{section.label}</div>
-            <nav className="mt-3 space-y-1">
+            <nav className="mt-2 space-y-1">
               {section.items.map(item => {
                 const active = currentPage === item.id;
                 return (
@@ -110,8 +150,8 @@ const Sidebar = memo(function Sidebar({ currentPage, onNavigate, profileName, av
         </div>
       </div>
 
-      <div className="mt-6 border-t border-white/[0.07] pt-4">
-        <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.05]" onClick={() => onNavigate('dashboard')}>
+      <div className="mt-4 border-t border-white/[0.07] pt-4">
+        <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.05]" onClick={() => onNavigate('profile')}>
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${avatarColor}, ${avatarColor}bb)` }}>
             {initials}
           </div>
@@ -156,12 +196,12 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
-  const navigate = (page: 'dashboard' | 'chat') => {
+  const navigate = (page: Page) => {
     onNavigate(page);
     setSidebarOpen(false);
   };
 
-  const pageTitle = currentPage === 'dashboard' ? 'Dashboard' : 'AI Assistant';
+  const pageTitle = pageTitles[currentPage] ?? 'Dashboard';
 
   return (
     <div className="app-shell min-h-screen overflow-hidden">
@@ -208,13 +248,13 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
             <div className="mx-auto flex w-full max-w-[430px] items-center gap-2 rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2 text-[11px] text-white/30 md:ml-12 md:mr-auto">
               <Search size={15} />
               <span className="flex-1">Search your workspace...</span>
-              <span className="hidden items-center gap-1 rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/25 sm:flex"><Command size={10} /> K</span>
+              <span className="hidden items-center gap-1 rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/25 sm:flex">⌘K</span>
             </div>
             <button aria-label="Notifications" className="relative rounded-xl border border-white/[0.07] p-2.5 text-white/45 transition-colors hover:bg-white/10 hover:text-white">
               <Bell size={16} />
               <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-fuchsia-400" />
             </button>
-            <button aria-label="Account" onClick={() => onNavigate('dashboard')} className="hidden items-center gap-2 rounded-xl border border-white/[0.07] px-2 py-1.5 text-left sm:flex">
+            <button aria-label="Account" onClick={() => onNavigate('profile')} className="hidden items-center gap-2 rounded-xl border border-white/[0.07] px-2 py-1.5 text-left sm:flex">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg text-[10px] font-semibold text-white" style={{ background: avatarColor }}>{profileName.slice(0, 1).toUpperCase()}</div>
               <div className="hidden lg:block">
                 <div className="max-w-[90px] truncate text-[10px] font-medium text-white/75">{profileName}</div>

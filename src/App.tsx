@@ -1,16 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase, getCurrentUser, type AuthUser } from './lib/supabase';
-import type { Profile } from './types';
+import type { Profile, Page } from './types';
 import Layout from './components/Layout';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import AIChat from './pages/AIChat';
+import Tasks from './pages/Tasks';
+import Timetable from './pages/Timetable';
+import Exams from './pages/Exams';
+import Notes from './pages/Notes';
+import Calendar from './pages/Calendar';
+import Health from './pages/Health';
+import Family from './pages/Family';
+import ProfilePage from './pages/Profile';
+import StudyTimer from './pages/StudyTimer';
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState<'dashboard' | 'chat'>('dashboard');
+  const [currentPage, setCurrentPage] = useState<Page>('dashboard');
 
   const userId = user?.id ?? null;
 
@@ -60,6 +69,28 @@ export default function App() {
     setProfile(null);
   }
 
+  function handleSessionComplete(minutes: number, _subject: string) {
+    if (!profile) return;
+    const today = new Date().toISOString().split('T')[0];
+    const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+    let newStreak = profile.study_streak;
+    if (profile.last_study_date !== today) {
+      newStreak = profile.last_study_date === yesterday ? profile.study_streak + 1 : 1;
+    }
+    const updated = {
+      ...profile,
+      study_streak: newStreak,
+      total_study_minutes: profile.total_study_minutes + minutes,
+      last_study_date: today,
+    };
+    setProfile(updated);
+    supabase.from('profiles').update({
+      study_streak: newStreak,
+      total_study_minutes: updated.total_study_minutes,
+      last_study_date: today,
+    }).eq('id', profile.id).then();
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0a0510] bg-grid flex items-center justify-center">
@@ -83,18 +114,28 @@ export default function App() {
   return (
     <Layout
       currentPage={currentPage}
-      onNavigate={setCurrentPage as (p: 'dashboard' | 'chat') => void}
+      onNavigate={setCurrentPage}
       profileName={profile?.name ?? 'Student'}
       avatarColor={profile?.avatar_color ?? '#a855f7'}
       onSignOut={handleSignOut}
     >
       {currentPage === 'dashboard' && (
-        <Dashboard
-          userId={userId!}
-          profile={profile}
-        />
+        <Dashboard userId={userId!} profile={profile} />
+      )}
+      {currentPage === 'tasks' && <Tasks userId={userId!} />}
+      {currentPage === 'timetable' && <Timetable userId={userId!} />}
+      {currentPage === 'exams' && <Exams userId={userId!} />}
+      {currentPage === 'notes' && <Notes userId={userId!} />}
+      {currentPage === 'calendar' && <Calendar userId={userId!} />}
+      {currentPage === 'health' && <Health userId={userId!} />}
+      {currentPage === 'timer' && (
+        <StudyTimer userId={userId!} onSessionComplete={handleSessionComplete} />
       )}
       {currentPage === 'chat' && <AIChat />}
+      {currentPage === 'family' && <Family userId={userId!} />}
+      {currentPage === 'profile' && (
+        <ProfilePage profile={profile} onUpdate={setProfile} onSignOut={handleSignOut} />
+      )}
     </Layout>
   );
 }

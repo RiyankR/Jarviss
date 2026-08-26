@@ -244,31 +244,29 @@ export default function Dashboard({ userId, profile }: Props) {
   const blobX = useTransform(mouseX, [-0.5, 0.5], [100, -100]);
   const blobY = useTransform(mouseY, [-0.5, 0.5], [100, -100]);
 
-  // Timer logic
+  // Timer logic — single source of truth via ref, no nested setState
+  const totalSecondsRef = useRef(timerMode === 'work' ? 25 * 60 : 5 * 60);
+
   useEffect(() => {
-    if (timerRunning) {
-      timerRef.current = setInterval(() => {
-        setTimerSeconds(s => {
-          if (s === 0) {
-            setTimerMinutes(m => {
-              if (m === 0) {
-                setTimerRunning(false);
-                setTimerMode(timerMode === 'work' ? 'break' : 'work');
-                const newMins = timerMode === 'work' ? 5 : 25;
-                setTimerMinutes(newMins);
-                setTimerSeconds(0);
-                return newMins;
-              }
-              return m - 1;
-            });
-            return 59;
-          }
-          return s - 1;
-        });
-      }, 1000);
-    }
+    totalSecondsRef.current = timerMode === 'work' ? 25 * 60 : 5 * 60;
+    setTimerMinutes(Math.floor(totalSecondsRef.current / 60));
+    setTimerSeconds(totalSecondsRef.current % 60);
+  }, [timerMode]);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    timerRef.current = setInterval(() => {
+      totalSecondsRef.current -= 1;
+      if (totalSecondsRef.current <= 0) {
+        totalSecondsRef.current = 0;
+        setTimerRunning(false);
+        setTimerMode(prev => prev === 'work' ? 'break' : 'work');
+      }
+      setTimerMinutes(Math.floor(totalSecondsRef.current / 60));
+      setTimerSeconds(totalSecondsRef.current % 60);
+    }, 1000);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [timerRunning, timerMode]);
+  }, [timerRunning]);
 
   // CRUD Operations
   async function toggleTask(id: string, completed: boolean) {
@@ -900,7 +898,7 @@ export default function Dashboard({ userId, profile }: Props) {
                     {timerRunning ? 'Pause' : 'Start'}
                   </motion.button>
                   <motion.button
-                    onClick={() => { setTimerRunning(false); setTimerMinutes(25); setTimerSeconds(0); setTimerMode('work'); }}
+                    onClick={() => { setTimerRunning(false); setTimerMode('work'); totalSecondsRef.current = 25 * 60; setTimerMinutes(25); setTimerSeconds(0); }}
                     className="btn-ghost"
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
