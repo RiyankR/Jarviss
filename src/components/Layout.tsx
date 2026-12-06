@@ -204,7 +204,7 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   const pageTitle = pageTitles[currentPage] ?? 'Dashboard';
 
   return (
-    <div className="app-shell min-h-screen overflow-hidden">
+    <div className="app-shell flex min-h-screen overflow-hidden">
       <div className="ambient-bg" />
       <div className="hud-grid" />
       <div className="particle-field">
