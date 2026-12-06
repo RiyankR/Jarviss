@@ -438,39 +438,6 @@ export default function Dashboard({ userId, profile }: Props) {
     ? [...commands, parseCommand(commandSearch)].filter((c): c is typeof commands[0] => c !== null)
     : commands;
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <motion.div
-          className="text-center space-y-6"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        >
-          <motion.div
-            className="relative w-20 h-20 mx-auto"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-          >
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-500/20 to-indigo-500/20" />
-            <div className="absolute inset-2 rounded-xl bg-gradient-to-br from-purple-600/30 to-indigo-600/30 border border-purple-500/20 flex items-center justify-center">
-              <Sparkles size={28} className="text-purple-400" />
-            </div>
-          </motion.div>
-          <motion.div
-            className="text-purple-200 font-medium tracking-wide"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
-          >
-            Initializing
-          </motion.div>
-        </motion.div>
-      </div>
-    );
-  }
-
   const statsCards = [
     { label: 'Streak', value: `${profile?.study_streak ?? 0}`, icon: <Zap size={16} className="text-amber-400" />, color: '#F59E0B' },
     { label: 'Study Time', value: `${Math.floor((profile?.total_study_minutes ?? 0) / 60)}h`, icon: <Timer size={16} className="text-purple-400" />, color: '#8B5CF6' },
@@ -644,6 +611,13 @@ export default function Dashboard({ userId, profile }: Props) {
         <motion.div variants={itemVariants} className="flex items-center justify-between gap-4 rounded-2xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
           <span>{actionError}</span>
           <button onClick={() => setActionError('')} className="btn-ghost shrink-0 px-3 py-2 text-xs">Dismiss</button>
+        </motion.div>
+      )}
+
+      {loading && !dataError && (
+        <motion.div variants={itemVariants} className="flex items-center gap-3 rounded-2xl border border-purple-400/15 bg-purple-400/5 px-4 py-3 text-sm text-purple-100/70">
+          <motion.span className="h-2 w-2 rounded-full bg-purple-300" animate={{ opacity: [0.35, 1, 0.35] }} transition={{ duration: 1.2, repeat: Infinity }} />
+          Loading your latest workspace data...
         </motion.div>
       )}
 
