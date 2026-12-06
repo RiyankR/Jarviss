@@ -123,6 +123,7 @@ export default function Dashboard({ userId, profile }: Props) {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [dataError, setDataError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   // Modals
   const [showTaskModal, setShowTaskModal] = useState(false);
@@ -282,31 +283,36 @@ export default function Dashboard({ userId, profile }: Props) {
 
   // CRUD Operations
   async function toggleTask(id: string, completed: boolean) {
-    await supabase.from('tasks').update({ completed: !completed }).eq('id', id);
+    const { error } = await supabase.from('tasks').update({ completed: !completed }).eq('id', id);
+    if (error) { setActionError('Your task could not be updated. Please try again.'); return; }
     setPendingTasks(prev => prev.filter(t => t.id !== id));
   }
 
   async function deleteTask(id: string) {
-    await supabase.from('tasks').delete().eq('id', id);
+    const { error } = await supabase.from('tasks').delete().eq('id', id);
+    if (error) { setActionError('Your task could not be deleted. Please try again.'); return; }
     setPendingTasks(prev => prev.filter(t => t.id !== id));
   }
 
   async function updateTask(id: string) {
     if (!editTaskTitle.trim()) return;
-    await supabase.from('tasks').update({ title: editTaskTitle }).eq('id', id);
+    const { error } = await supabase.from('tasks').update({ title: editTaskTitle }).eq('id', id);
+    if (error) { setActionError('Your task could not be saved. Please try again.'); return; }
     setPendingTasks(prev => prev.map(t => t.id === id ? { ...t, title: editTaskTitle } : t));
     setEditingTaskId(null);
     setEditTaskTitle('');
   }
 
   async function deleteExam(id: string) {
-    await supabase.from('exams').delete().eq('id', id);
+    const { error } = await supabase.from('exams').delete().eq('id', id);
+    if (error) { setActionError('Your exam could not be deleted. Please try again.'); return; }
     setUpcomingExams(prev => prev.filter(e => e.id !== id));
   }
 
   async function updateExam(id: string) {
     if (!editExamSubject || !editExamDate) return;
-    await supabase.from('exams').update({ subject: editExamSubject, exam_date: editExamDate }).eq('id', id);
+    const { error } = await supabase.from('exams').update({ subject: editExamSubject, exam_date: editExamDate }).eq('id', id);
+    if (error) { setActionError('Your exam could not be saved. Please try again.'); return; }
     setUpcomingExams(prev => prev.map(e => e.id === id ? { ...e, subject: editExamSubject, exam_date: editExamDate } : e).sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()));
     setEditingExamId(null);
     setEditExamSubject('');
@@ -316,8 +322,10 @@ export default function Dashboard({ userId, profile }: Props) {
   async function addTask(e: React.FormEvent) {
     e.preventDefault();
     if (!taskTitle.trim()) return;
-    const { data } = await supabase.from('tasks').insert({ user_id: userId, title: taskTitle, priority: taskPriority, due_date: taskDue || null }).select().single();
-    if (data) setPendingTasks(prev => [data, ...prev]);
+    const { data, error } = await supabase.from('tasks').insert({ user_id: userId, title: taskTitle, priority: taskPriority, due_date: taskDue || null }).select().single();
+    if (error || !data) { setActionError('Your task could not be created. Please try again.'); return; }
+    setPendingTasks(prev => [data, ...prev]);
+    setActionError('');
     setTaskTitle('');
     setTaskPriority('medium');
     setTaskDue('');
@@ -327,8 +335,10 @@ export default function Dashboard({ userId, profile }: Props) {
   async function addExam(e: React.FormEvent) {
     e.preventDefault();
     if (!examSubject || !examDate) return;
-    const { data } = await supabase.from('exams').insert({ user_id: userId, subject: examSubject, exam_date: examDate }).select().single();
-    if (data) setUpcomingExams(prev => [...prev, data].sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()));
+    const { data, error } = await supabase.from('exams').insert({ user_id: userId, subject: examSubject, exam_date: examDate }).select().single();
+    if (error || !data) { setActionError('Your exam could not be created. Please try again.'); return; }
+    setUpcomingExams(prev => [...prev, data].sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()));
+    setActionError('');
     setExamSubject('');
     setExamDate('');
     setShowExamModal(false);
@@ -337,8 +347,10 @@ export default function Dashboard({ userId, profile }: Props) {
   async function addNote(e: React.FormEvent) {
     e.preventDefault();
     if (!noteTitle.trim()) return;
-    const { data } = await supabase.from('notes').insert({ user_id: userId, title: noteTitle, content: noteContent }).select().single();
-    if (data) setNotes(prev => [data, ...prev]);
+    const { data, error } = await supabase.from('notes').insert({ user_id: userId, title: noteTitle, content: noteContent }).select().single();
+    if (error || !data) { setActionError('Your note could not be created. Please try again.'); return; }
+    setNotes(prev => [data, ...prev]);
+    setActionError('');
     setNoteTitle('');
     setNoteContent('');
     setShowNoteModal(false);
@@ -347,8 +359,10 @@ export default function Dashboard({ userId, profile }: Props) {
   async function addEvent(e: React.FormEvent) {
     e.preventDefault();
     if (!eventTitle || !eventDate) return;
-    const { data } = await supabase.from('events').insert({ user_id: userId, title: eventTitle, event_date: eventDate, event_time: eventTime || null }).select().single();
-    if (data) setEvents(prev => [...prev, data].sort((a, b) => new Date(a.event_date).getTime() - new Date(b.event_date).getTime()));
+    const { data, error } = await supabase.from('events').insert({ user_id: userId, title: eventTitle, event_date: eventDate, event_time: eventTime || null }).select().single();
+    if (error || !data) { setActionError('Your event could not be created. Please try again.'); return; }
+    setEvents(prev => [...prev, data].sort((a, b) => new Date(a.event_date).getTime() - new Date(b.event_date).getTime()));
+    setActionError('');
     setEventTitle('');
     setEventDate('');
     setEventTime('');
@@ -358,8 +372,10 @@ export default function Dashboard({ userId, profile }: Props) {
   async function addSlot(e: React.FormEvent) {
     e.preventDefault();
     if (!slotSubject || !slotStart || !slotEnd) return;
-    const { data } = await supabase.from('timetable_slots').insert({ user_id: userId, subject: slotSubject, day_of_week: slotDay, start_time: slotStart, end_time: slotEnd, color: slotColor }).select().single();
-    if (data && slotDay === todayDow()) setTodaySlots(prev => [...prev, data].sort((a, b) => a.start_time.localeCompare(b.start_time)));
+    const { data, error } = await supabase.from('timetable_slots').insert({ user_id: userId, subject: slotSubject, day_of_week: slotDay, start_time: slotStart, end_time: slotEnd, color: slotColor }).select().single();
+    if (error || !data) { setActionError('Your class could not be added. Please try again.'); return; }
+    if (slotDay === todayDow()) setTodaySlots(prev => [...prev, data].sort((a, b) => a.start_time.localeCompare(b.start_time)));
+    setActionError('');
     setSlotSubject('');
     setSlotStart('');
     setSlotEnd('');
@@ -369,8 +385,10 @@ export default function Dashboard({ userId, profile }: Props) {
   async function addHealth(e: React.FormEvent) {
     e.preventDefault();
     const today = new Date().toISOString().split('T')[0];
-    const { data } = await supabase.from('health_entries').insert({ user_id: userId, date: today, sleep_hours: healthSleep, water_glasses: healthWater, mood: healthMood }).select().single();
-    if (data) setHealthData(prev => [data, ...prev.slice(0, 6)]);
+    const { data, error } = await supabase.from('health_entries').insert({ user_id: userId, date: today, sleep_hours: healthSleep, water_glasses: healthWater, mood: healthMood }).select().single();
+    if (error || !data) { setActionError('Your wellness log could not be saved. Please try again.'); return; }
+    setHealthData(prev => [data, ...prev.slice(0, 6)]);
+    setActionError('');
     setShowHealthModal(false);
   }
 
@@ -557,9 +575,9 @@ export default function Dashboard({ userId, profile }: Props) {
 
       {/* Focus Mode Overlay */}
       <AnimatePresence>
-        {focusMode && focusTaskId && (
+        {focusMode && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center"
+            className="focus-mode-overlay fixed inset-0 z-50 flex items-center justify-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -584,7 +602,9 @@ export default function Dashboard({ userId, profile }: Props) {
                 className="text-2xl text-purple-100 mb-8"
                 style={{ fontFamily: 'Space Grotesk, sans-serif' }}
               >
-                {pendingTasks.find(t => t.id === focusTaskId)?.title}
+                {pendingTasks.length === 0
+                  ? 'No pending tasks. Add one, then use Focus Mode to zero in on it.'
+                  : pendingTasks.find(t => t.id === focusTaskId)?.title ?? pendingTasks[0].title}
               </motion.div>
               <div className="flex gap-4 justify-center">
                 <motion.button
@@ -593,6 +613,7 @@ export default function Dashboard({ userId, profile }: Props) {
                     if (idx < pendingTasks.length - 1) setFocusTaskId(pendingTasks[idx + 1].id);
                   }}
                   className="btn-ghost"
+                  disabled={pendingTasks.length < 2}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
@@ -616,6 +637,13 @@ export default function Dashboard({ userId, profile }: Props) {
         <motion.div variants={itemVariants} className="flex items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
           <span>{dataError}</span>
           <button onClick={loadDashboard} className="btn-ghost shrink-0 px-3 py-2 text-xs">Retry</button>
+        </motion.div>
+      )}
+
+      {actionError && (
+        <motion.div variants={itemVariants} className="flex items-center justify-between gap-4 rounded-2xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
+          <span>{actionError}</span>
+          <button onClick={() => setActionError('')} className="btn-ghost shrink-0 px-3 py-2 text-xs">Dismiss</button>
         </motion.div>
       )}
 
@@ -1377,6 +1405,11 @@ export default function Dashboard({ userId, profile }: Props) {
           filter: blur(10px);
           opacity: 0.3;
           pointer-events: none;
+        }
+        .focus-mode-overlay {
+          filter: none;
+          opacity: 1;
+          pointer-events: auto;
         }
       `}</style>
     </motion.div>
