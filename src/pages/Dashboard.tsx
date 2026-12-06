@@ -122,6 +122,7 @@ export default function Dashboard({ userId, profile }: Props) {
   const [healthData, setHealthData] = useState<HealthEntry[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dataError, setDataError] = useState('');
 
   // Modals
   const [showTaskModal, setShowTaskModal] = useState(false);
@@ -188,12 +189,14 @@ export default function Dashboard({ userId, profile }: Props) {
     (profile?.total_study_minutes ?? 0) / 60
   );
 
-  useEffect(() => {
-    async function load() {
-      const dow = todayDow();
-      const today = new Date().toISOString().split('T')[0];
-      const weekFromNow = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setDataError('');
+    const dow = todayDow();
+    const today = new Date().toISOString().split('T')[0];
+    const weekFromNow = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
 
+    try {
       const [slotsRes, tasksRes, examsRes, notesRes, healthRes, eventsRes] = await Promise.all([
         supabase.from('timetable_slots').select('*').eq('user_id', userId).eq('day_of_week', dow).order('start_time'),
         supabase.from('tasks').select('*').eq('user_id', userId).eq('completed', false).order('created_at', { ascending: false }).limit(6),
@@ -203,16 +206,25 @@ export default function Dashboard({ userId, profile }: Props) {
         supabase.from('events').select('*').eq('user_id', userId).gte('event_date', today).lte('event_date', weekFromNow).order('event_date'),
       ]);
 
+      const results = [slotsRes, tasksRes, examsRes, notesRes, healthRes, eventsRes];
+      const failed = results.find(result => result.error);
+      if (failed?.error) setDataError('Some dashboard data could not be loaded. You can still use the workspace and retry here.');
       if (slotsRes.data) setTodaySlots(slotsRes.data);
       if (tasksRes.data) setPendingTasks(tasksRes.data);
       if (examsRes.data) setUpcomingExams(examsRes.data);
       if (notesRes.data) setNotes(notesRes.data);
       if (healthRes.data) setHealthData(healthRes.data);
       if (eventsRes.data) setEvents(eventsRes.data);
+    } catch {
+      setDataError('Your dashboard data could not be loaded. You can still use the workspace and retry here.');
+    } finally {
       setLoading(false);
     }
-    load();
   }, [userId]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   // Global mouse tracking
   useEffect(() => {
@@ -599,6 +611,13 @@ export default function Dashboard({ userId, profile }: Props) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {dataError && (
+        <motion.div variants={itemVariants} className="flex items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+          <span>{dataError}</span>
+          <button onClick={loadDashboard} className="btn-ghost shrink-0 px-3 py-2 text-xs">Retry</button>
+        </motion.div>
+      )}
 
       {/* Header Section */}
       <motion.section variants={itemVariants}>

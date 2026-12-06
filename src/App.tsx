@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Component, type ErrorInfo, type ReactNode, useState, useEffect, useCallback } from 'react';
 import { supabase, getCurrentUser, type AuthUser } from './lib/supabase';
 import type { Profile, Page } from './types';
 import Layout from './components/Layout';
@@ -15,28 +15,84 @@ import Family from './pages/Family';
 import ProfilePage from './pages/Profile';
 import StudyTimer from './pages/StudyTimer';
 
+interface AppErrorBoundaryProps {
+  children: ReactNode;
+}
+
+interface AppErrorBoundaryState {
+  error: Error | null;
+}
+
+class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
+  state: AppErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Workspace render error', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-[#0a0510] px-6 py-16 text-white">
+          <div className="mx-auto max-w-lg rounded-3xl border border-rose-400/20 bg-white/[0.04] p-8 shadow-2xl">
+            <div className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-rose-300">Workspace paused</div>
+            <h1 className="text-2xl font-semibold">Your workspace could not be displayed.</h1>
+            <p className="mt-3 text-sm leading-6 text-white/60">Refresh the page to try again. If this keeps happening, sign out and sign back in.</p>
+            <button onClick={() => window.location.reload()} className="btn-primary mt-6">Refresh workspace</button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState('');
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
 
   const userId = user?.id ?? null;
 
   const loadProfile = useCallback(async (uid: string) => {
-    let { data: prof } = await supabase.from('profiles').select('*').eq('user_id', uid).maybeSingle();
-    if (!prof) {
-      const { data: { user } } = await supabase.auth.getUser();
-      const userName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Student';
-      const avatarColor = '#a855f7';
-      const { data: newProf } = await supabase
-        .from('profiles')
-        .insert({ user_id: uid, name: userName, avatar_color: avatarColor, study_streak: 0, total_study_minutes: 0 })
-        .select()
-        .single();
-      prof = newProf;
+    setProfileError('');
+    const { data: existingProfile, error: profileQueryError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    if (profileQueryError) {
+      setProfileError('Your account loaded, but your profile could not be read. Your workspace is still available.');
+      setProfile({ id: '', user_id: uid, name: 'Student', avatar_color: '#a855f7', study_streak: 0, total_study_minutes: 0, last_study_date: null });
+      return;
     }
-    setProfile(prof);
+
+    if (existingProfile) {
+      setProfile(existingProfile);
+      return;
+    }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    const userName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Student';
+    const { data: newProfile, error: profileInsertError } = await supabase
+      .from('profiles')
+      .upsert({ user_id: uid, name: userName, avatar_color: '#a855f7', study_streak: 0, total_study_minutes: 0 }, { onConflict: 'user_id' })
+      .select()
+      .maybeSingle();
+
+    if (profileInsertError || !newProfile) {
+      setProfileError('Your account loaded, but your profile could not be created. Your workspace is still available.');
+      setProfile({ id: '', user_id: uid, name: userName, avatar_color: '#a855f7', study_streak: 0, total_study_minutes: 0, last_study_date: null });
+      return;
+    }
+    setProfile(newProfile);
   }, []);
 
   const handleAuth = useCallback(async () => {
@@ -84,11 +140,13 @@ export default function App() {
       last_study_date: today,
     };
     setProfile(updated);
-    supabase.from('profiles').update({
-      study_streak: newStreak,
-      total_study_minutes: updated.total_study_minutes,
-      last_study_date: today,
-    }).eq('id', profile.id).then();
+    if (profile.id) {
+      supabase.from('profiles').update({
+        study_streak: newStreak,
+        total_study_minutes: updated.total_study_minutes,
+        last_study_date: today,
+      }).eq('id', profile.id).then();
+    }
   }
 
   if (loading) {
@@ -112,7 +170,8 @@ export default function App() {
   }
 
   return (
-    <Layout
+    <AppErrorBoundary>
+      <Layout
       currentPage={currentPage}
       onNavigate={setCurrentPage}
       profileName={profile?.name ?? 'Student'}
@@ -136,6 +195,12 @@ export default function App() {
       {currentPage === 'profile' && (
         <ProfilePage profile={profile} onUpdate={setProfile} onSignOut={handleSignOut} />
       )}
-    </Layout>
+      {profileError && (
+        <div className="mx-auto mt-4 max-w-7xl rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+          {profileError}
+        </div>
+      )}
+      </Layout>
+    </AppErrorBoundary>
   );
 }
