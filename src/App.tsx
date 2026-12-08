@@ -14,6 +14,9 @@ import Health from './pages/Health';
 import Family from './pages/Family';
 import ProfilePage from './pages/Profile';
 import StudyTimer from './pages/StudyTimer';
+import Money from './pages/Money';
+import Kitchen from './pages/Kitchen';
+import Games from './pages/Games';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -195,6 +198,9 @@ export default function App() {
       {currentPage === 'profile' && (
         <ProfilePage profile={profile} onUpdate={setProfile} onSignOut={handleSignOut} />
       )}
+      {currentPage === 'money' && <Money userId={userId!} />}
+      {currentPage === 'kitchen' && <Kitchen userId={userId!} />}
+      {currentPage === 'games' && <Games />}
       {profileError && (
         <div className="mx-auto mt-4 max-w-7xl rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
           {profileError}

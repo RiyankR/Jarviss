@@ -1,4 +1,4 @@
-export type Page = 'dashboard' | 'timetable' | 'tasks' | 'exams' | 'timer' | 'notes' | 'calendar' | 'health' | 'family' | 'chat' | 'profile';
+export type Page = 'dashboard' | 'timetable' | 'tasks' | 'exams' | 'timer' | 'notes' | 'calendar' | 'health' | 'family' | 'chat' | 'profile' | 'money' | 'kitchen' | 'games';
 
 export interface Profile {
   id: string;
@@ -223,5 +223,25 @@ export interface StudentNotification {
   related_incentive_id: string | null;
   is_read: boolean;
   read_at: string | null;
+  created_at: string;
+}
+
+export interface MoneyTransaction {
+  id: string;
+  user_id: string;
+  title: string;
+  amount: number;
+  type: 'income' | 'expense';
+  category: string;
+  transaction_date: string;
+  created_at: string;
+}
+
+export interface PantryItem {
+  id: string;
+  user_id: string;
+  name: string;
+  quantity: string;
+  category: string;
   created_at: string;
 }

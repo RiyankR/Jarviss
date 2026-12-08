@@ -1,9 +1,12 @@
 import { memo, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
   Calendar,
+  ChefHat,
   CheckSquare,
   ChevronRight,
+  Gamepad2,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -16,6 +19,7 @@ import {
   Timer,
   Users,
   User,
+  WalletCards,
   X,
 } from 'lucide-react';
 import type { Page } from '../types';
@@ -65,6 +69,14 @@ const navSections: { label: string; items: { id: Page; label: string; icon: Reac
     ],
   },
   {
+    label: 'Life Lab',
+    items: [
+      { id: 'money', label: 'Money', icon: <WalletCards size={17} /> },
+      { id: 'kitchen', label: 'Kitchen', icon: <ChefHat size={17} /> },
+      { id: 'games', label: 'Games', icon: <Gamepad2 size={17} /> },
+    ],
+  },
+  {
     label: 'Tools',
     items: [
       { id: 'timer', label: 'Study Timer', icon: <Timer size={17} /> },
@@ -87,6 +99,9 @@ const pageTitles: Record<Page, string> = {
   chat: 'AI Assistant',
   family: 'Family Portal',
   profile: 'Profile',
+  money: 'Money',
+  kitchen: 'Kitchen',
+  games: 'Games',
 };
 
 const Sidebar = memo(function Sidebar({ currentPage, onNavigate, profileName, avatarColor, onSignOut, time }: SidebarProps) {
@@ -174,6 +189,7 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   const [time, setTime] = useState(new Date());
   const [particles, setParticles] = useState<Particle[]>([]);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [showOpening, setShowOpening] = useState(true);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -188,6 +204,11 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
       duration: 24 + Math.random() * 24,
       delay: Math.random() * 20,
     })));
+  }, []);
+
+  useEffect(() => {
+    const openingTimer = window.setTimeout(() => setShowOpening(false), 1500);
+    return () => window.clearTimeout(openingTimer);
   }, []);
 
   useEffect(() => {
@@ -213,6 +234,31 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
         ))}
       </div>
       <div className="pointer-glow" style={{ left: mousePosition.x - 280, top: mousePosition.y - 280 }} />
+
+      <AnimatePresence>
+        {showOpening && (
+          <motion.div
+            className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-[#08060d]"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.06 }}
+            transition={{ duration: 0.55, ease: 'easeInOut' }}
+            aria-hidden="true"
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(224,64,255,.18),transparent_34%),radial-gradient(circle_at_30%_80%,rgba(113,54,217,.16),transparent_32%)]" />
+            <div className="relative flex flex-col items-center">
+              <motion.div className="relative h-56 w-56" initial={{ scale: 0.65, rotate: -18 }} animate={{ scale: 1, rotate: 0 }} transition={{ duration: 1.05, type: 'spring', stiffness: 120, damping: 16 }}>
+                <motion.div className="absolute inset-8 rounded-[38%] border border-fuchsia-200/40 bg-gradient-to-br from-fuchsia-300/25 via-violet-500/20 to-cyan-300/10 shadow-[0_0_70px_rgba(220,64,255,.35)]" animate={{ rotate: 360, borderRadius: ['38%', '50%', '38%'] }} transition={{ rotate: { duration: 8, repeat: Infinity, ease: 'linear' }, borderRadius: { duration: 3, repeat: Infinity, ease: 'easeInOut' } }} />
+                <motion.div className="absolute inset-14 rounded-full border border-cyan-200/60" animate={{ rotate: -360, scale: [1, 1.08, 1] }} transition={{ rotate: { duration: 5, repeat: Infinity, ease: 'linear' }, scale: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } }} />
+                <motion.div className="absolute inset-[72px] rounded-2xl bg-gradient-to-br from-white via-fuchsia-200 to-violet-500 shadow-[0_0_45px_rgba(255,120,245,.8)]" animate={{ rotate: [0, 12, -12, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
+                <Sparkles className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-violet-950" size={27} />
+              </motion.div>
+              <motion.div className="mt-4 text-[11px] font-semibold uppercase tracking-[0.48em] text-white/80" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>JARVIS / LIFE OS</motion.div>
+              <motion.div className="mt-3 h-px w-40 overflow-hidden bg-white/10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }}><motion.div className="h-full bg-gradient-to-r from-fuchsia-300 via-violet-400 to-cyan-300" initial={{ x: '-100%' }} animate={{ x: '100%' }} transition={{ duration: 0.85, delay: 0.55, ease: 'easeInOut' }} /></motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <aside className="hidden min-h-screen w-[252px] shrink-0 p-5 md:block">
         <div className="sidebar-shell h-full rounded-[24px]">
