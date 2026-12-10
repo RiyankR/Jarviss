@@ -14,6 +14,7 @@ import {
   Menu,
   NotebookPen,
   Search,
+  Settings,
   Sparkles,
   Target,
   Timer,
@@ -23,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Page } from '../types';
-import { playSuitUpSound, speakGreeting } from '../lib/jarvisVoice';
+import { playSuitUpSound, speakGreeting, type JarvisSettings } from '../lib/jarvisVoice';
 
 interface Props {
   currentPage: Page;
@@ -32,6 +33,8 @@ interface Props {
   profileName: string;
   avatarColor: string;
   onSignOut: () => void;
+  settings: JarvisSettings;
+  wallpaperUrl: string | null;
 }
 
 interface Particle {
@@ -81,6 +84,7 @@ const navSections: { label: string; items: { id: Page; label: string; icon: Reac
     label: 'Tools',
     items: [
       { id: 'timer', label: 'Study Timer', icon: <Timer size={17} /> },
+      { id: 'settings', label: 'Settings', icon: <Settings size={17} /> },
       { id: 'chat', label: 'AI Assistant', icon: <MessageSquare size={17} /> },
       { id: 'family', label: 'Family Portal', icon: <Users size={17} /> },
       { id: 'profile', label: 'Profile', icon: <User size={17} /> },
@@ -98,6 +102,7 @@ const pageTitles: Record<Page, string> = {
   calendar: 'Calendar',
   timer: 'Study Timer',
   chat: 'AI Assistant',
+  settings: 'Settings',
   family: 'Family Portal',
   profile: 'Profile',
   money: 'Money',
@@ -185,7 +190,7 @@ const Sidebar = memo(function Sidebar({ currentPage, onNavigate, profileName, av
   );
 });
 
-export default function Layout({ currentPage, onNavigate, children, profileName, avatarColor, onSignOut }: Props) {
+export default function Layout({ currentPage, onNavigate, children, profileName, avatarColor, onSignOut, settings, wallpaperUrl }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [time, setTime] = useState(new Date());
   const [particles, setParticles] = useState<Particle[]>([]);
@@ -222,7 +227,7 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
     setBooted(true);
     if (dismissTimer.current) window.clearTimeout(dismissTimer.current);
     playSuitUpSound();
-    speakGreeting(profileName);
+    speakGreeting(profileName, settings);
     dismissTimer.current = window.setTimeout(() => setShowOpening(false), 4200);
   };
 
@@ -230,6 +235,19 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
     const handleMouseMove = (event: MouseEvent) => setMousePosition({ x: event.clientX, y: event.clientY });
     window.addEventListener('mousemove', handleMouseMove);
     return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+  const [pointerWave, setPointerWave] = useState({ x: 0.5, y: 0.5 });
+  useEffect(() => {
+    let frame = 0;
+    const handleWaveMove = (event: MouseEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setPointerWave({ x: event.clientX / window.innerWidth, y: event.clientY / window.innerHeight });
+      });
+    };
+    window.addEventListener('mousemove', handleWaveMove);
+    return () => { window.removeEventListener('mousemove', handleWaveMove); cancelAnimationFrame(frame); };
   }, []);
 
   const navigate = (page: Page) => {
@@ -242,9 +260,10 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   return (
     <div className="app-shell flex min-h-screen overflow-hidden">
       <div className="ambient-bg" />
-      <div className="wave-layer wave-layer-1" aria-hidden="true" />
-      <div className="wave-layer wave-layer-2" aria-hidden="true" />
-      <div className="wave-layer wave-layer-3" aria-hidden="true" />
+      {wallpaperUrl && <div className="fixed inset-0 z-[-1] bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${wallpaperUrl})` }} />}
+      <div className="wave-layer wave-layer-1" style={{ ['--mx' as string]: pointerWave.x, ['--my' as string]: pointerWave.y }} aria-hidden="true" />
+      <div className="wave-layer wave-layer-2" style={{ ['--mx' as string]: pointerWave.x, ['--my' as string]: pointerWave.y }} aria-hidden="true" />
+      <div className="wave-layer wave-layer-3" style={{ ['--mx' as string]: pointerWave.x, ['--my' as string]: pointerWave.y }} aria-hidden="true" />
       <div className="hud-grid" />
       <div className="particle-field">
         {particles.map(particle => (

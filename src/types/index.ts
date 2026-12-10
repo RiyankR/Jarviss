@@ -1,4 +1,4 @@
-export type Page = 'dashboard' | 'timetable' | 'tasks' | 'exams' | 'timer' | 'notes' | 'calendar' | 'health' | 'family' | 'chat' | 'profile' | 'money' | 'kitchen' | 'games';
+export type Page = 'dashboard' | 'timetable' | 'tasks' | 'exams' | 'timer' | 'notes' | 'calendar' | 'health' | 'family' | 'chat' | 'profile' | 'money' | 'kitchen' | 'games' | 'settings';
 
 export interface Profile {
   id: string;

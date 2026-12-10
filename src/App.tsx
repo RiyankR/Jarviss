@@ -17,6 +17,9 @@ import StudyTimer from './pages/StudyTimer';
 import Money from './pages/Money';
 import Kitchen from './pages/Kitchen';
 import Games from './pages/Games';
+import Settings from './pages/Settings';
+import { loadSettings, DEFAULT_SETTINGS, type JarvisSettings } from './lib/jarvisVoice';
+import { useAlarmScheduler } from './lib/useAlarmScheduler';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -60,8 +63,23 @@ export default function App() {
   const [profileError, setProfileError] = useState('');
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
+  const [settings, setSettings] = useState<JarvisSettings>(DEFAULT_SETTINGS);
+  const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null);
 
   const userId = user?.id ?? null;
+
+  useEffect(() => {
+    if (!userId) { setSettings(DEFAULT_SETTINGS); setWallpaperUrl(null); return; }
+    async function init() {
+      const next = await loadSettings(userId!);
+      setSettings(next);
+      if (next.wallpaper_path) {
+        const { data } = await supabase.storage.from('wallpapers').createSignedUrl(next.wallpaper_path, 3600);
+        if (data) setWallpaperUrl(data.signedUrl);
+      }
+    }
+    init();
+  }, [userId]);
 
   const loadProfile = useCallback(async (uid: string) => {
     setProfileError('');
@@ -122,6 +140,14 @@ export default function App() {
     if (userId) loadProfile(userId);
   }, [userId, loadProfile]);
 
+  const [alarmBanner, setAlarmBanner] = useState<string | null>(null);
+
+  const handleAlarmFired = useCallback((label: string) => {
+    setAlarmBanner(label);
+    window.setTimeout(() => setAlarmBanner(current => (current === label ? null : current)), 30000);
+  }, []);
+  useAlarmScheduler(userId, handleAlarmFired);
+
   async function handleSignOut() {
     await supabase.auth.signOut();
     setUser(null);
@@ -180,6 +206,8 @@ export default function App() {
       profileName={profile?.name ?? 'Student'}
       avatarColor={profile?.avatar_color ?? '#a855f7'}
       onSignOut={handleSignOut}
+      settings={settings}
+      wallpaperUrl={wallpaperUrl}
     >
       {currentPage === 'dashboard' && (
         <Dashboard userId={userId!} profile={profile} />
@@ -201,6 +229,21 @@ export default function App() {
       {currentPage === 'money' && <Money userId={userId!} />}
       {currentPage === 'kitchen' && <Kitchen userId={userId!} />}
       {currentPage === 'games' && <Games />}
+      {currentPage === 'settings' && (
+        <Settings
+          userId={userId!}
+          profileName={profile?.name ?? 'Student'}
+          settings={settings}
+          onSettingsChange={setSettings}
+        />
+      )}
+      {alarmBanner && (
+        <div className="fixed bottom-5 left-1/2 z-[60] flex w-[92%] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border border-fuchsia-300/30 bg-[#1a0f26]/95 px-4 py-3 shadow-2xl shadow-fuchsia-950/40 backdrop-blur-xl">
+          <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-fuchsia-400" />
+          <span className="min-w-0 flex-1 text-sm text-white/85">Alarm: {alarmBanner}</span>
+          <button onClick={() => setAlarmBanner(null)} className="btn-ghost shrink-0 px-3 py-1.5 text-xs">Dismiss</button>
+        </div>
+      )}
       {profileError && (
         <div className="mx-auto mt-4 max-w-7xl rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
           {profileError}
