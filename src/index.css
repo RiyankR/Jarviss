@@ -59,10 +59,10 @@ body {
   z-index: -1;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 100% 80% at 30% 0%, rgba(124, 58, 237, 0.12), transparent 50%),
-    radial-gradient(ellipse 80% 60% at 70% 100%, rgba(139, 92, 246, 0.08), transparent 50%),
-    radial-gradient(ellipse 60% 50% at 100% 50%, rgba(168, 85, 247, 0.06), transparent 40%),
-    radial-gradient(ellipse 50% 40% at 0% 80%, rgba(109, 40, 217, 0.07), transparent 40%);
+    radial-gradient(ellipse 100% 80% at 30% 0%, rgba(190, 24, 255, 0.22), transparent 50%),
+    radial-gradient(ellipse 80% 60% at 70% 100%, rgba(139, 92, 246, 0.18), transparent 50%),
+    radial-gradient(ellipse 60% 50% at 100% 50%, rgba(34, 211, 238, 0.12), transparent 40%),
+    radial-gradient(ellipse 50% 40% at 0% 80%, rgba(236, 72, 153, 0.14), transparent 40%);
 }
 
 .ambient-bg::before {
@@ -70,12 +70,63 @@ body {
   position: absolute;
   inset: 0;
   background: var(--bg-deep);
+  opacity: 0.55;
   animation: ambientPulse 20s ease-in-out infinite;
 }
 
 @keyframes ambientPulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.8; }
+}
+
+/* Flowing neon wave layers */
+.wave-layer {
+  position: fixed;
+  inset: -20% -50%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  background-repeat: repeat-x;
+  background-size: 100% 100%;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.wave-layer-1 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.006' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.30 0 0 0 0 0.98 0 0 0 0.55 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='gamma' exponent='2.6'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='1600' height='900' filter='url(%23w)'/%3E%3C/svg%3E");
+  animation: waveDrift1 26s ease-in-out infinite alternate;
+}
+
+.wave-layer-2 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0045 0.008' numOctaves='3' seed='23'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.25 0 0 0 0 1 0 0 0 0.5 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='gamma' exponent='2.8'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='1600' height='900' filter='url(%23w)'/%3E%3C/svg%3E");
+  animation: waveDrift2 34s ease-in-out infinite alternate;
+}
+
+.wave-layer-3 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.005' numOctaves='2' seed='41'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.85 0 0 0 0 1 0 0 0 0.4 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='gamma' exponent='3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='1600' height='900' filter='url(%23w)'/%3E%3C/svg%3E");
+  animation: waveDrift3 42s ease-in-out infinite alternate;
+  opacity: 0.4;
+}
+
+@keyframes waveDrift1 {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1.05) rotate(-1deg); opacity: 0.4; }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.12) rotate(1deg); opacity: 0.7; }
+  100% { transform: translate3d(-2%, 4%, 0) scale(1.06) rotate(-0.5deg); opacity: 0.45; }
+}
+
+@keyframes waveDrift2 {
+  0% { transform: translate3d(4%, 2%, 0) scale(1.1) rotate(1deg); opacity: 0.35; }
+  50% { transform: translate3d(-3%, -3%, 0) scale(1.16) rotate(-1deg); opacity: 0.65; }
+  100% { transform: translate3d(2%, -2%, 0) scale(1.08) rotate(0.5deg); opacity: 0.4; }
+}
+
+@keyframes waveDrift3 {
+  0% { transform: translate3d(-2%, 3%, 0) scale(1.08); opacity: 0.25; }
+  100% { transform: translate3d(3%, -3%, 0) scale(1.18); opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-layer { animation: none; opacity: 0.3; }
 }
 
 /* Futuristic HUD Grid */

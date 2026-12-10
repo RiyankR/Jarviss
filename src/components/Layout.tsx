@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Page } from '../types';
+import { playSuitUpSound, speakGreeting } from '../lib/jarvisVoice';
 
 interface Props {
   currentPage: Page;
@@ -190,6 +191,10 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   const [particles, setParticles] = useState<Particle[]>([]);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [showOpening, setShowOpening] = useState(true);
+  const [booted, setBooted] = useState(false);
+  const dismissTimer = useRef<number | null>(null);
+
+  useEffect(() => () => { if (dismissTimer.current) window.clearTimeout(dismissTimer.current); }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -207,9 +212,19 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   }, []);
 
   useEffect(() => {
-    const openingTimer = window.setTimeout(() => setShowOpening(false), 1500);
-    return () => window.clearTimeout(openingTimer);
+    // auto-dismiss only if the user never taps Initialize (no sound without a tap)
+    dismissTimer.current = window.setTimeout(() => setShowOpening(false), 6000);
+    return () => { if (dismissTimer.current) window.clearTimeout(dismissTimer.current); };
   }, []);
+
+  const initializeSystem = () => {
+    if (booted) return;
+    setBooted(true);
+    if (dismissTimer.current) window.clearTimeout(dismissTimer.current);
+    playSuitUpSound();
+    speakGreeting(profileName);
+    dismissTimer.current = window.setTimeout(() => setShowOpening(false), 4200);
+  };
 
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => setMousePosition({ x: event.clientX, y: event.clientY });
@@ -227,6 +242,9 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   return (
     <div className="app-shell flex min-h-screen overflow-hidden">
       <div className="ambient-bg" />
+      <div className="wave-layer wave-layer-1" aria-hidden="true" />
+      <div className="wave-layer wave-layer-2" aria-hidden="true" />
+      <div className="wave-layer wave-layer-3" aria-hidden="true" />
       <div className="hud-grid" />
       <div className="particle-field">
         {particles.map(particle => (
@@ -255,6 +273,31 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
               </motion.div>
               <motion.div className="mt-4 text-[11px] font-semibold uppercase tracking-[0.48em] text-white/80" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>JARVIS / LIFE OS</motion.div>
               <motion.div className="mt-3 h-px w-40 overflow-hidden bg-white/10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }}><motion.div className="h-full bg-gradient-to-r from-fuchsia-300 via-violet-400 to-cyan-300" initial={{ x: '-100%' }} animate={{ x: '100%' }} transition={{ duration: 0.85, delay: 0.55, ease: 'easeInOut' }} /></motion.div>
+              <AnimatePresence mode="wait">
+                {booted ? (
+                  <motion.div key="boot" className="mt-8 flex flex-col items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    {['Power core :: ONLINE', 'Neural link :: CONNECTED', 'All systems online'].map((line, index) => (
+                      <motion.div key={line} className={`font-mono text-[11px] tracking-[0.28em] ${index === 2 ? 'text-fuchsia-300' : 'text-white/40'}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + index * 0.55 }}>
+                        {index === 2 ? <span className="animate-pulse">&gt;&gt; {line} &lt;&lt;</span> : line}
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                ) : (
+                  <motion.button
+                    key="init"
+                    onClick={initializeSystem}
+                    className="group relative mt-9 overflow-hidden rounded-2xl border border-fuchsia-300/40 bg-gradient-to-r from-fuchsia-500/25 via-violet-500/25 to-cyan-400/20 px-8 py-3.5 text-[11px] font-semibold uppercase tracking-[0.35em] text-white shadow-[0_0_35px_rgba(220,64,255,.3)] transition-all hover:shadow-[0_0_55px_rgba(220,64,255,.55)]"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ delay: 0.8 }}
+                  >
+                    <span className="relative z-10">Initialize system</span>
+                    <motion.span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent" initial={{ x: '-120%' }} animate={{ x: '120%' }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+              {!booted && <div className="mt-4 text-[10px] tracking-[0.2em] text-white/25">tap for voice greeting and sound</div>}
             </div>
           </motion.div>
         )}
@@ -323,7 +366,7 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
         .sidebar-nav-item.is-active { color:#fff; background:linear-gradient(100deg,#fa49cf 0%,#c53cff 52%,#7136d9 100%); box-shadow:0 10px 28px rgba(222,54,236,.25), inset 0 1px rgba(255,255,255,.3); }
         .sidebar-nav-item.is-active::after { content:''; position:absolute; right:10px; top:50%; width:5px; height:5px; border-radius:999px; background:#fff; box-shadow:0 0 10px #fff; transform:translateY(-50%); }
         .pointer-glow { position:fixed; z-index:0; width:560px; height:560px; pointer-events:none; background:radial-gradient(circle,rgba(233,62,222,.07),transparent 66%); transition:left .5s ease-out,top .5s ease-out; }
-        @media (prefers-reduced-motion: reduce) { .pointer-glow { display:none; } }
+        @media (prefers-reduced-motion: reduce) { .pointer-glow { display:none; } .wave-layer { animation: none; } }
       `}</style>
     </div>
   );
