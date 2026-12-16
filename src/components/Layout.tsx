@@ -227,7 +227,7 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
     setBooted(true);
     if (dismissTimer.current) window.clearTimeout(dismissTimer.current);
     playSuitUpSound();
-    speakGreeting(profileName, settings);
+    speakGreeting(settings.jarvis_name || profileName, settings);
     dismissTimer.current = window.setTimeout(() => setShowOpening(false), 4200);
   };
 

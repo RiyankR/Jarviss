@@ -73,13 +73,27 @@ export default function App() {
     async function init() {
       const next = await loadSettings(userId!);
       setSettings(next);
-      if (next.wallpaper_path) {
-        const { data } = await supabase.storage.from('wallpapers').createSignedUrl(next.wallpaper_path, 3600);
-        if (data) setWallpaperUrl(data.signedUrl);
-      }
     }
     init();
   }, [userId]);
+
+  useEffect(() => {
+    if (!settings.wallpaper_path) { setWallpaperUrl(null); return; }
+    let expired = false;
+    async function load() {
+      const { data } = await supabase.storage.from('wallpapers').createSignedUrl(settings.wallpaper_path!, 3600);
+      if (!expired && data) setWallpaperUrl(data.signedUrl);
+    }
+    load();
+    const refresh = setInterval(() => {
+      async function renew() {
+        const { data } = await supabase.storage.from('wallpapers').createSignedUrl(settings.wallpaper_path!, 3600);
+        if (!expired && data) setWallpaperUrl(data.signedUrl);
+      }
+      renew();
+    }, 1800000);
+    return () => { expired = true; clearInterval(refresh); };
+  }, [settings.wallpaper_path]);
 
   const loadProfile = useCallback(async (uid: string) => {
     setProfileError('');
