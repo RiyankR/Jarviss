@@ -85,13 +85,48 @@ body {
   inset: -20% -50%;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.8;
   background-repeat: repeat-x;
   background-size: 100% 100%;
   mix-blend-mode: screen;
   will-change: transform, opacity;
   translate: calc((0.5 - var(--mx, 0.5)) * -34px) calc((0.5 - var(--my, 0.5)) * -22px);
   transition: translate 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Rotating aurora glow behind the waves */
+.aurora-glow {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  pointer-events: none;
+  opacity: 0.35;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 64, 220, 0.16),
+    rgba(124, 58, 237, 0.14),
+    rgba(34, 211, 238, 0.12),
+    rgba(236, 72, 153, 0.14),
+    rgba(139, 92, 246, 0.16),
+    rgba(255, 64, 220, 0.16)
+  );
+  filter: blur(90px) saturate(160%);
+  will-change: transform;
+  animation: auroraSpin 60s linear infinite;
+}
+
+@keyframes auroraSpin {
+  from { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.08); }
+  to { transform: rotate(360deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-glow { animation: none; opacity: 0.2; }
 }
 
 .wave-layer-1 { transition-property: translate, transform, opacity; }

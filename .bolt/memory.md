@@ -12,25 +12,25 @@
 
 - Errors and empty states must be reassuring and actionable ("Retry", "Dismiss"), never blank or alarming.
 - Silent failures are unacceptable: users must always know when a save or load didn't go through.
-- JARVIS voice is deep, calm, addresses the user by their configured name, "All systems online" style — confident but never blocking or trapping users.
+- JARVIS voice is deep, calm, addresses the user by their configured name — confident but never blocking or trapping users.
 
 ## Visual design & UX direction
 
 - Sidebar-based navigation inside the authenticated workspace; sidebar and main content side-by-side.
 - Aesthetic: vibrant neon — magenta/violet/cyan waves, glowing gradients, pulsing glows; continuous animated ambience, never static backgrounds.
-- Animated background = three layered wave layers (drift/breathe/sway), mouse-reactive; all animations respect `prefers-reduced-motion`.
+- Background stack (back to front): user wallpaper (if set) → rotating aurora glow → three neon wave layers. Aurora is a huge, softly blurred pink/purple/cyan ring that spins and breathes over ~60s, evoking northern lights.
+- Wave layers were brightened/saturated further per user request ("flow neon lights animations"); mouse-reactive motion retained; all animations respect `prefers-reduced-motion`.
 - Card-based dashboard (Wellness card, task lists) with a Focus Mode overlay.
 - Loading is a small in-page status message, never a full-screen blocker inside the workspace.
 - Overlays/modals must never blur/lock their own close controls or trap the user; empty-data cases handled gracefully.
 - Opening splash: "Initialize system" button → synthesized suit-up sound + JARVIS voice greeting (Web Speech API, British voice preferred) + Iron Man–style boot text; auto-dismisses after a few seconds if untapped — can never trap the user.
-- Browser autoplay policy is why audio/voice requires a tap first.
 - Resilient patterns: visible loading/error states, retry affordances, full recovery/error screen instead of blank rendering.
 
 ## Decisions, constraints & rationale
 
 - JARVIS greeting via Web Speech API + Web Audio synthesized suit-up sound; no extra packages installed (honors `.bolt/prompt` constraints).
 - Splash auto-dismiss timer extended/ref-guarded so the boot sequence finishes before dismissal.
-- Ambient background brightened (brighter pink/cyan glows, richer gradients) per user request.
+- Background evolved per repeated user requests: brighter ambient glows → brighter wave flows → added rotating aurora glow layer behind waves. Wallpaper remains the rearmost layer so uploads still show.
 - Auth handoff must not hard-block on profile data: fallback profile created/restored; dashboard opens even if profile save fails.
 - All create/edit/delete actions surface inline error messages with Dismiss on DB rejection (no silent data loss).
 - Queries target only tables that exist; tables use row-level security.
@@ -45,7 +45,7 @@
 
 ## Open questions & assumptions
 
-- Performance of the three-layer neon waves on lower-end devices unverified.
+- Performance impact of the now four-layer animated background (aurora + three waves) on lower-end devices unverified.
 - Web Speech voice availability varies by browser/OS — greeting quality may differ per device; no fallback voice confirmed.
 - Root cause of the non-blocking browser-support database warning uninvestigated.
 - Whether areas beyond dashboard/profile/Health/Money/Kitchen silently swallow errors is unverified.

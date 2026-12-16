@@ -260,6 +260,7 @@ export default function Layout({ currentPage, onNavigate, children, profileName,
   return (
     <div className="app-shell flex min-h-screen overflow-hidden">
       <div className="ambient-bg" />
+      <div className="aurora-glow" aria-hidden="true" />
       {wallpaperUrl && <div className="fixed inset-0 z-[-1] bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${wallpaperUrl})` }} />}
       <div className="wave-layer wave-layer-1" style={{ ['--mx' as string]: pointerWave.x, ['--my' as string]: pointerWave.y }} aria-hidden="true" />
       <div className="wave-layer wave-layer-2" style={{ ['--mx' as string]: pointerWave.x, ['--my' as string]: pointerWave.y }} aria-hidden="true" />
