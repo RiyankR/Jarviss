@@ -1,10 +1,16 @@
-import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, MapPin, Clock, Bell, Trash2, X, Sparkles } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ChevronLeft, ChevronRight, Plus, MapPin, Clock, Bell, Trash2, X, Sparkles, CalendarRange } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { sanitize } from '../lib/utils';
 import type { Event } from '../types';
+import StudyPlans from './StudyPlans';
 
 interface Props { userId: string }
+
+function dateToISO(date: Date): string {
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().split('T')[0];
+}
 
 const COLORS = ['#00d4ff', '#0066cc', '#22c55e', '#f59e0b', '#ef4444', '#a78bfa', '#ec4899', '#14b8a6'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -39,6 +45,11 @@ export default function Calendar({ userId }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [hoveredEvent, setHoveredEvent] = useState<string | null>(null);
+  const [planMode, setPlanMode] = useState(false);
+  const [dragStart, setDragStart] = useState<string | null>(null);
+  const [dragEnd, setDragEnd] = useState<string | null>(null);
+  const [namingRange, setNamingRange] = useState<{ start: string; end: string } | null>(null);
+  const [plans, setPlans] = useState<{ start_date: string; end_date: string; color: string }[]>([]);
 
   useEffect(() => {
     supabase.from('events').select('*').eq('user_id', userId).order('event_date').then(({ data }) => {
@@ -93,6 +104,7 @@ export default function Calendar({ userId }: Props) {
   }
 
   function selectDateAndAdd(date: string) {
+    if (planMode) return;
     setSelectedDate(date);
     setForm(p => ({ ...p, event_date: date }));
     setShowForm(true);
@@ -114,6 +126,52 @@ export default function Calendar({ userId }: Props) {
   }
 
   const selectedEvents = selectedDate ? getEventsForDate(selectedDate) : [];
+
+  const dragging = useRef(false);
+
+  const planDays = (() => {
+    const days = new Set<string>();
+    plans.forEach(plan => {
+      const start = new Date(plan.start_date + 'T00:00:00');
+      const end = new Date(plan.end_date + 'T00:00:00');
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.add(dateToISO(d));
+    });
+    return days;
+  })();
+
+  const dragDays = (() => {
+    if (!dragStart || !dragEnd) return new Set<string>();
+    const [a, b] = [dragStart, dragEnd].sort();
+    const days = new Set<string>();
+    const start = new Date(a + 'T00:00:00');
+    const end = new Date(b + 'T00:00:00');
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.add(dateToISO(d));
+    return days;
+  })();
+
+  function handlePlanDayMouseDown(date: string) {
+    if (!planMode) return;
+    dragging.current = true;
+    setDragStart(date);
+    setDragEnd(date);
+  }
+
+  function handlePlanDayMouseEnter(date: string) {
+    if (!planMode || !dragging.current) return;
+    setDragEnd(date);
+  }
+
+  useEffect(() => {
+    function finishDrag() {
+      if (dragging.current && dragStart && dragEnd) {
+        const [a, b] = [dragStart, dragEnd].sort();
+        setNamingRange({ start: a, end: b });
+      }
+      dragging.current = false;
+    }
+    window.addEventListener('mouseup', finishDrag);
+    return () => window.removeEventListener('mouseup', finishDrag);
+  });
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -221,7 +279,8 @@ export default function Calendar({ userId }: Props) {
 
       <div className="grid lg:grid-cols-[280px_1fr] gap-4">
         {/* Mini calendar */}
-        <div className="glass p-4">
+        <div className="space-y-4">
+          <div className="glass p-4">
           <div className="flex items-center justify-between mb-4">
             <button onClick={prevMonth} className="btn-ghost p-1.5 rounded-lg"><ChevronLeft size={16} /></button>
             <div className="text-center">
@@ -230,6 +289,14 @@ export default function Calendar({ userId }: Props) {
             </div>
             <button onClick={nextMonth} className="btn-ghost p-1.5 rounded-lg"><ChevronRight size={16} /></button>
           </div>
+          <button
+            onClick={() => { setPlanMode(m => !m); setDragStart(null); setDragEnd(null); setError(''); }}
+            className={`mb-3 flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition-all ${planMode ? 'bg-[#ec4899]/20 text-[#ec4899] ring-1 ring-[#ec4899]/40' : 'text-[#4a6080] ring-1 ring-white/10 hover:text-white'}`}
+            style={{ fontFamily: 'Rajdhani, sans-serif' }}
+          >
+            <CalendarRange size={13} />
+            {planMode ? 'Drag mode: ON' : 'Plan study days'}
+          </button>
           <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] text-[#4a6080] font-bold uppercase tracking-wider" style={{ fontFamily: 'Rajdhani, sans-serif' }}>
             {DAYS.map(d => <div key={d}>{d}</div>)}
           </div>
@@ -238,11 +305,15 @@ export default function Calendar({ userId }: Props) {
               const dayEvents = getEventsForDate(date);
               const isToday = date === today;
               const isSelected = date === selectedDate;
+              const isDragDay = planMode && dragDays.has(date);
+              const isPlanDay = !isDragDay && planDays.has(date);
               return (
                 <button
                   key={date}
-                  onClick={() => setSelectedDate(date)}
-                  className={`aspect-square rounded-md text-xs font-medium transition-all relative group ${!isCurrentMonth ? 'text-[#4a6080]/40' : 'text-[#c8e0f0]'} ${isToday ? 'bg-[#00d4ff]/20 text-[#00d4ff] ring-1 ring-[#00d4ff]/50' : 'hover:bg-white/5'} ${isSelected ? 'bg-white/10 ring-1 ring-white/20' : ''}`}
+                  onMouseDown={() => handlePlanDayMouseDown(date)}
+                  onMouseEnter={() => handlePlanDayMouseEnter(date)}
+                  onClick={() => { if (!planMode) setSelectedDate(date); }}
+                  className={`aspect-square rounded-md text-xs font-medium transition-all relative group ${!isCurrentMonth ? 'text-[#4a6080]/40' : 'text-[#c8e0f0]'} ${isToday ? 'ring-1 ring-[#00d4ff]/50' : ''} ${isDragDay ? 'bg-[#ec4899]/30 ring-1 ring-[#ec4899]/60' : isPlanDay ? 'bg-[#a78bfa]/15' : !isToday && !isSelected ? 'hover:bg-white/5' : ''} ${isSelected ? 'bg-white/10 ring-1 ring-white/20' : ''} ${planMode ? 'cursor-crosshair' : ''}`}
                 >
                   <span className="relative z-10">{day}</span>
                   {dayEvents.length > 0 && (
@@ -258,6 +329,14 @@ export default function Calendar({ userId }: Props) {
             })}
           </div>
           <button onClick={goToToday} className="btn-ghost w-full mt-3 text-xs py-2">Today</button>
+          </div>
+          <StudyPlans
+            userId={userId}
+            planDays={planDays}
+            namingRange={namingRange}
+            onNamingRangeChange={setNamingRange}
+            onPlansChange={setPlans}
+          />
         </div>
 
         {/* Selected date view */}
